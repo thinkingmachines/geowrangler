@@ -67,6 +67,23 @@ def test_create_raster_zonal_stats(simple_aoi):
     ]
 
 
+def test_create_raster_zonal_stats_keeps_raster_out_columns(simple_aoi):
+    raster_file = "data/sample_terrain.tif"
+    simple_aoi = simple_aoi.to_crs("epsg:3857")
+    results = rzs.create_raster_zonal_stats(
+        simple_aoi,
+        raster_file,
+        aggregation=dict(func=["max", "min"], column="elevation"),
+        extra_args=dict(nodata=np.nan, raster_out=True),
+    )
+    assert list(results.columns.values)[-5:] == [
+        "elevation_max",
+        "elevation_min",
+        "elevation_mini_raster_array",
+        "elevation_mini_raster_affine",
+        "elevation_mini_raster_nodata",
+    ]
+
 def test_create_raster_zonal_stats_from_file():
     raster_file = "data/phl_ppp_2020_constrained.tif"
     file_aoi = "data/simple_aoi.geojson"
