@@ -117,6 +117,8 @@ def create_raster_zonal_stats(
 
     results = pd.DataFrame.from_records(results_dict)
     results = results.rename(columns=renamed_columns)
+    # rasterstats 0.23+ returns the stats in the requested order, but older versions use a fixed order
+    results = results.reindex(columns=fixed_agg["output"])
     expanded_aggs = _expand_aggs([fixed_agg])
 
     if type(aoi) == str:

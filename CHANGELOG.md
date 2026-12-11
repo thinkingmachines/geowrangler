@@ -6,6 +6,7 @@
  - `FastSquareGridGenerator` and `FastBingTileGridGenerator` return exactly the cells that share area with the AOI. Before, they could return cells that don't touch it and miss cells that do (PR [#271](https://github.com/thinkingmachines/geowrangler/pull/271))
  - The fast grid generators exclude cells inside polygon holes
  - `raster_zonal_stats` no longer needs `fiona`, and `datasets.geofabrik` works with `fastcore` 2
+ - `create_raster_zonal_stats` orders its columns as listed in `func`, like the other zonal stats functions. Before, the order depended on the `rasterstats` version
  - `raster_to_dataframe.generate_mask` raises a clear error when `labels_column` is missing (PR [#272](https://github.com/thinkingmachines/geowrangler/pull/272)) from [@AmmarYasser455](https://github.com/AmmarYasser455)
 
 ### Improvements

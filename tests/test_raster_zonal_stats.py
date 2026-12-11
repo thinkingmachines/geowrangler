@@ -60,9 +60,9 @@ def test_create_raster_zonal_stats(simple_aoi):
         "lat3",
         "lon3",
         "geometry",
+        "elevation_mean",
         "elevation_min",
         "elevation_max",
-        "elevation_mean",
         "elevation_std",
     ]
 
@@ -97,9 +97,9 @@ def test_create_raster_zonal_stats_from_file():
         "lat3",
         "lon3",
         "geometry",
+        "population_mean",
         "population_min",
         "population_max",
-        "population_mean",
         "population_std",
     ]
 
