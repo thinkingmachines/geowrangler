@@ -117,6 +117,10 @@ def create_raster_zonal_stats(
 
     results = pd.DataFrame.from_records(results_dict)
     results = results.rename(columns=renamed_columns)
+    # rasterstats returns stats in a fixed order, but in the requested order for features without data,
+    # and the first feature sets the column order. So the requested stats go first, then extra columns e.g. from raster_out
+    other_columns = [col for col in results.columns if col not in fixed_agg["output"]]
+    results = results.reindex(columns=fixed_agg["output"] + other_columns)
     expanded_aggs = _expand_aggs([fixed_agg])
 
     if type(aoi) == str:
