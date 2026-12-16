@@ -4,7 +4,7 @@
 __all__ = ['list_geofabrik_regions', 'get_osm_download_url', 'get_download_filepath', 'download_geofabrik_region',
            'download_osm_region_data', 'OsmDataManager']
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #8022060f-88b9-4d07-9e32-6ce9dce27e8d
+# %% #8022060f-88b9-4d07-9e32-6ce9dce27e8d
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -17,12 +17,12 @@ import requests
 from fastcore.all import patch
 from loguru import logger
 
-from geowrangler.datasets.utils import make_report_hook, urlretrieve
+from .utils import make_report_hook, urlretrieve
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #6e33cd05-ad3e-4f20-8902-b961c8e58ba3
+# %% #6e33cd05-ad3e-4f20-8902-b961c8e58ba3
 DEFAULT_CACHE_DIR = "~/.cache/geowrangler"
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #c1d5e7a2
+# %% #c1d5e7a2
 def urlcheck(url: str, timeout: float = 10) -> bool:
     """Returns True if the url can be reached"""
     try:
@@ -31,12 +31,12 @@ def urlcheck(url: str, timeout: float = 10) -> bool:
         return False
     return response.ok
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #57334510-4bc1-4a2b-a085-e839f456a8a9
+# %% #57334510-4bc1-4a2b-a085-e839f456a8a9
 @lru_cache(maxsize=None)
 def load_geofabrik_data():
     return requests.get("https://download.geofabrik.de/index-v1-nogeom.json").json()
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #84a30a6d-c28d-4be2-9325-ac7618d49a31
+# %% #84a30a6d-c28d-4be2-9325-ac7618d49a31
 def list_geofabrik_regions() -> dict:
     """Get list of regions from geofabrik index"""
     geofabrik_data = load_geofabrik_data()
@@ -46,7 +46,7 @@ def list_geofabrik_regions() -> dict:
         if k["properties"]["urls"].get("shp")
     }
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #cb6f3030-d40a-46c4-8685-9e5606a8798c
+# %% #cb6f3030-d40a-46c4-8685-9e5606a8798c
 def get_osm_download_url(region, year=None):
     geofabrik_info = list_geofabrik_regions()
     if region not in geofabrik_info:
@@ -60,14 +60,14 @@ def get_osm_download_url(region, year=None):
         url = url.replace("latest", year_prefix)
     return url
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #e382c869-35f0-40af-91a0-0385e236fe0a
+# %% #e382c869-35f0-40af-91a0-0385e236fe0a
 def get_download_filepath(url, directory):
     parsed_url = urlparse(url)
     filename = Path(os.path.basename(parsed_url.path))
     filepath = directory / filename
     return filepath
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #422dd365-2772-44bc-a755-00269d576c34
+# %% #422dd365-2772-44bc-a755-00269d576c34
 def download_geofabrik_region(
     region: str,
     directory: str = "data/",
@@ -103,7 +103,7 @@ def download_geofabrik_region(
 
     return filepath
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #fd0cb59e-7ee6-487c-bb8b-2e83cbd7f79b
+# %% #fd0cb59e-7ee6-487c-bb8b-2e83cbd7f79b
 def download_osm_region_data(
     region,
     year=None,
@@ -160,7 +160,7 @@ def download_osm_region_data(
 
     return zipfile_path
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #d821382d-fd08-414f-b302-6941650fae6a
+# %% #d821382d-fd08-414f-b302-6941650fae6a
 class OsmDataManager:
     """An instance of this class provides convenience functions for loading and caching OSM data"""
 
@@ -169,7 +169,7 @@ class OsmDataManager:
         self.pois_cache = {}
         self.roads_cache = {}
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #b9019916-7d44-40ce-93dc-dc736db0886c
+# %% #b9019916-7d44-40ce-93dc-dc736db0886c
 @patch
 def load_pois(
     self: OsmDataManager,
@@ -221,7 +221,7 @@ def load_pois(
 
     return gdf
 
-# %% ../../notebooks/05_datasets_geofabrik.ipynb #a19e6acb-a7e9-4735-8ffd-bc7027bc0f97
+# %% #a19e6acb-a7e9-4735-8ffd-bc7027bc0f97
 @patch
 def load_roads(
     self: OsmDataManager,

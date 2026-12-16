@@ -3,14 +3,14 @@
 # %% auto #0
 __all__ = ['TileClustering']
 
-# %% ../notebooks/08_tile_clustering.ipynb #57c177ff
+# %% #57c177ff
 from collections import deque
 from typing import List, Optional, Tuple
 
 import pandas as pd
 from fastcore.basics import patch
 
-# %% ../notebooks/08_tile_clustering.ipynb #6765c16e
+# %% #6765c16e
 class TileClustering:
     """
     Cluster together adjacent square grid cells. Grid cells belonging to the same cluster will get
@@ -29,7 +29,7 @@ class TileClustering:
         self.cluster_type = cluster_type
         self.tile_cluster_col = "tile_cluster"
 
-# %% ../notebooks/08_tile_clustering.ipynb #f77563a9
+# %% #f77563a9
 @patch
 def cluster_tiles(
     self: TileClustering,
@@ -67,7 +67,7 @@ def cluster_tiles(
 
     return df
 
-# %% ../notebooks/08_tile_clustering.ipynb #17c28fbe
+# %% #17c28fbe
 @patch
 def _cluster_tiles_single(
     self: TileClustering,

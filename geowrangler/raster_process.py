@@ -3,8 +3,7 @@
 # %% auto #0
 __all__ = ['query_window_by_polygon', 'query_window_by_gdf']
 
-# %% ../notebooks/09_raster_process.ipynb #d95fda35
-#| include: false
+# %% #2e75add9
 from pathlib import PosixPath
 from typing import Union
 
@@ -13,7 +12,7 @@ import rasterio.mask
 from rasterio.io import DatasetReader
 from shapely.geometry import Polygon
 
-# %% ../notebooks/09_raster_process.ipynb #48c57200
+# %% #5447e039
 def query_window_by_polygon(
     input_raster: Union[str, DatasetReader, PosixPath],
     output_path: str,
@@ -103,7 +102,7 @@ def query_window_by_polygon(
 
     return
 
-# %% ../notebooks/09_raster_process.ipynb #357846bc
+# %% #1579ee32
 def query_window_by_gdf(
     input_raster: Union[str, DatasetReader, PosixPath],
     output_folder: str,
