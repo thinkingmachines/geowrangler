@@ -48,6 +48,10 @@ def list_ookla_files() -> dict:
     # but that would only happen after ~125 years
     for child in root.findall("{http://s3.amazonaws.com/doc/2006-03-01/}Contents"):
         key = child.find("{http://s3.amazonaws.com/doc/2006-03-01/}Key").text
+        # Skip anything that is not a parquet file, e.g. zero-byte "folder" keys
+        # such as parquet/performance/type=fixed/year=2026/quarter=2/
+        if not key.endswith(".parquet"):
+            continue
         path_key = Path(key)
         type_ = path_key.parts[2].rsplit("=")[-1]
         year = path_key.parts[3].rsplit("=")[-1]
@@ -187,10 +191,12 @@ def download_ookla_year_data(
     type_year_cache_dir = os.path.join(ookla_cache_dir, type_, str(year))
 
     # Check if the cached data is valid. Otherwise, we have to re-download.
-    # For Ookla, we need to check if we've downloaded all expected files for that year.
-    cached_data_available = (
-        os.path.exists(type_year_cache_dir)
-        and len(os.listdir(type_year_cache_dir)) == num_expected_ookla_files
+    # For Ookla, we need to check that every expected file for that year is there.
+    # Check by name rather than counting files, so leftovers from an interrupted
+    # download (e.g. a temporary .part file) are not mistaken for a complete quarter.
+    cached_data_available = os.path.exists(type_year_cache_dir) and all(
+        os.path.exists(os.path.join(type_year_cache_dir, fname))
+        for fname in expected_ookla_files.values()
     )
 
     logger.info(
@@ -359,7 +365,12 @@ def load_type_year_data(
     quarter_df_list = []
     for ookla_filename in sorted(os.listdir(type_year_cache_dir)):
         ooklaFile = lookup_ookla_file(ookla_filename)
-        if ooklaFile:
+        # Only load this type and year, in case files from elsewhere end up in the folder
+        if (
+            ooklaFile
+            and ooklaFile.type == str(type_)
+            and ooklaFile.year == str(year)
+        ):
             ookla_quarter_filepath = os.path.join(type_year_cache_dir, ookla_filename)
             logger.debug(
                 f"Ookla data for aoi, {type_} {year} {ooklaFile.quarter} being loaded from {ookla_quarter_filepath}"

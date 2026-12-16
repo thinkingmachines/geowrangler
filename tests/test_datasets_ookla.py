@@ -33,7 +33,7 @@ def mock_ookla_req(monkeypatch):
 <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
 <Name>ookla-open-data</Name>
 <Prefix>parquet</Prefix>
-<KeyCount>28</KeyCount>
+<KeyCount>2</KeyCount>
 <MaxKeys>1000</MaxKeys>
 <IsTruncated>false</IsTruncated>
 <Contents>
@@ -42,6 +42,13 @@ def mock_ookla_req(monkeypatch):
 <ETag>&quot;35a51f641831316ceffb0402f0e54550-50&quot;</ETag>
 <Size>414572196</Size>
 <StorageClass>INTELLIGENT_TIERING</StorageClass>
+</Contents>
+<Contents>
+<Key>parquet/performance/type=fixed/year=2026/quarter=2/</Key>
+<LastModified>2026-07-01T00:00:00.000Z</LastModified>
+<ETag>&quot;d41d8cd98f00b204e9800998ecf8427e&quot;</ETag>
+<Size>0</Size>
+<StorageClass>STANDARD</StorageClass>
 </Contents>
 </ListBucketResult>
             """
@@ -54,6 +61,7 @@ def mock_ookla_req(monkeypatch):
 
 
 def test_list_ookla_file(mock_ookla_req):
+    # the mocked listing also has a zero-byte "folder" key, which must be skipped
     files = list_ookla_files()
     assert len(files.keys()) == 1
     assert OoklaFile("fixed", "2019", "1") in files
@@ -108,6 +116,52 @@ def test_download_ookla_year_data(mock_ookla_req, mocker, tmpdir):
     assert filepath == str(tmpdir / "this-directory-does-not-exist/ookla/fixed/2019")
 
 
+FIXED_2019_FILES = {
+    OoklaFile("fixed", "2019", "1"): "2019-01-01_performance_fixed_tiles.parquet",
+    OoklaFile("fixed", "2019", "2"): "2019-04-01_performance_fixed_tiles.parquet",
+    OoklaFile("fixed", "2019", "3"): "2019-07-01_performance_fixed_tiles.parquet",
+    OoklaFile("fixed", "2019", "4"): "2019-10-01_performance_fixed_tiles.parquet",
+}
+
+
+def test_download_ookla_year_data_redownloads_after_interrupted_download(
+    mocker, tmp_path
+):
+    # Q1-Q3 finished, Q4 was cut off and left a temporary .part file behind
+    year_dir = tmp_path / "ookla" / "fixed" / "2019"
+    year_dir.mkdir(parents=True)
+    for fname in list(FIXED_2019_FILES.values())[:3]:
+        (year_dir / fname).write_bytes(b"")
+    (year_dir / "2019-10-01_performance_fixed_tiles.parquet.0123abcd.part").write_bytes(
+        b""
+    )
+    mocker.patch(
+        "geowrangler.datasets.ookla.list_ookla_files", return_value=FIXED_2019_FILES
+    )
+    download = mocker.patch("geowrangler.datasets.ookla.download_ookla_parallel")
+
+    download_ookla_year_data("fixed", "2019", str(tmp_path), use_cache=True)
+
+    download.assert_called_once()
+    assert list(year_dir.iterdir()) == []  # the incomplete cache was cleared first
+
+
+def test_download_ookla_year_data_uses_complete_cache(mocker, tmp_path):
+    year_dir = tmp_path / "ookla" / "fixed" / "2019"
+    year_dir.mkdir(parents=True)
+    for fname in FIXED_2019_FILES.values():
+        (year_dir / fname).write_bytes(b"")
+    (year_dir / ".DS_Store").write_bytes(b"")  # unrelated files don't matter
+    mocker.patch(
+        "geowrangler.datasets.ookla.list_ookla_files", return_value=FIXED_2019_FILES
+    )
+    download = mocker.patch("geowrangler.datasets.ookla.download_ookla_parallel")
+
+    download_ookla_year_data("fixed", "2019", str(tmp_path), use_cache=True)
+
+    download.assert_not_called()
+
+
 def test_compute_data_key():
     data_key = compute_datakey(np.array([1.0, 2.0, 3.0, 4.0]), "fixed", "2019", False)
     assert data_key == "401c36c37ff0b73736d6c673afad2325"
@@ -152,6 +206,42 @@ def test_ookla_datamanager_load_type_year_data(mock_ookla_req, tmpdir, mocker):
     df = odm.load_type_year_data(aoi, "fixed", "2019")
     assert df is not None
     assert len(df) == 8
+
+
+def test_ookla_datamanager_load_type_year_data_skips_other_years_and_types(
+    mock_ookla_req, tmpdir, mocker
+):
+    other_files = {
+        OoklaFile("fixed", "2020", "1"): "2020-01-01_performance_fixed_tiles.parquet",
+        OoklaFile("mobile", "2019", "1"): "2019-01-01_performance_mobile_tiles.parquet",
+    }
+    mocker.patch(
+        "geowrangler.datasets.ookla.list_ookla_files",
+        return_value={**FIXED_2019_FILES, **other_files},
+    )
+    aoi = mocker.MagicMock()
+    aoi.total_bounds = np.array([1.0, 2.0, 3.0, 4.0])
+    mocker.patch(
+        "geowrangler.datasets.ookla.download_ookla_year_data",
+        return_value=str(tmpdir / "this-directory-does-not-exist/ookla/fixed/2019"),
+    )
+    aoi_quadkeys_df = pd.DataFrame(dict(quadkey=["11111", "22222", "44444"]))
+    mock_generator = mocker.MagicMock()
+    mock_generator.generate_grid = mocker.MagicMock(return_value=aoi_quadkeys_df)
+    mocker.patch("geowrangler.grids.BingTileGridGenerator", return_value=mock_generator)
+    # the 2019 fixed folder also holds a 2020 fixed file and a 2019 mobile file
+    mocker.patch(
+        "os.listdir",
+        return_value=list(FIXED_2019_FILES.values()) + list(other_files.values()),
+    )
+    ookla_df = pd.DataFrame(dict(quadkey=["11111", "22222", "333333"]))
+    read_parquet = mocker.patch("pandas.read_parquet", return_value=ookla_df)
+
+    odm = OoklaDataManager(str(tmpdir / "this-directory-does-not-exist"))
+    df = odm.load_type_year_data(aoi, "fixed", "2019")
+
+    assert read_parquet.call_count == 4
+    assert len(df) == 8  # 2 matching tiles in each of the 4 quarters
 
 
 def test_ookla_datamanager_load_type_year_data_return_geom(
