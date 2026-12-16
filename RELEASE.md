@@ -1,6 +1,6 @@
 # How to make a release
 
-Use Python 3.11 or newer for all release steps.
+Use Python 3.11 or newer and nbdev 3.3.38 or newer for all release steps.
 
 ## 1. Bump the version and update the release notes
 
@@ -40,12 +40,13 @@ password = <PyPI token>
 username = __token__
 password = <TestPyPI token>
 ```
-From the tagged commit, with a clean working tree, run the following to publish to PyPi (or TestPypi). 
-The `<REPOSITORY>` value is either `pypi` or `testpypi`.
+From the tagged commit, with a clean working tree, run the following to publish to PyPI.
 ```
-./scripts/publish2pypi.sh <REPOSITORY>
+./scripts/publish2pypi.sh pypi
 ```
-Each version can only be uploaded once, to PyPI and TestPyPI alike.
+To try the upload first, run it with `testpypi` instead and check https://test.pypi.org/project/geowrangler/ before uploading to PyPI.
+
+PyPI and TestPyPI never accept the same file twice, even after deleting it, so a changed build needs a new version number. They're separate indexes: uploading to one doesn't affect the other.
 
 ## 5. Check the release
 
