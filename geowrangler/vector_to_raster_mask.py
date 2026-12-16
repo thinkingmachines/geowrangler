@@ -8,7 +8,6 @@ import json
 from typing import Any, Dict
 
 import geopandas as gpd
-import matplotlib.pyplot as plt
 import pandas as pd
 import rasterio as rio
 import rasterio.mask
@@ -61,6 +60,16 @@ def generate_mask(
         image (np.array): A binary mask as a numpy array
     """
     global GRID_ID
+
+    if plot:
+        try:
+            import matplotlib.pyplot as plt
+        except ImportError as e:
+            raise ImportError(
+                "generate_mask(plot=True) needs matplotlib. "
+                "Install it with `pip install matplotlib`."
+            ) from e
+        import rasterio.plot
 
     src = rio.open(tiff_file)
     raw = gpd.read_file(shape_file).dropna()
