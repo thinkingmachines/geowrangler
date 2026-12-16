@@ -365,7 +365,12 @@ def load_type_year_data(
     quarter_df_list = []
     for ookla_filename in sorted(os.listdir(type_year_cache_dir)):
         ooklaFile = lookup_ookla_file(ookla_filename)
-        if ooklaFile:
+        # Only load this type and year, in case files from elsewhere end up in the folder
+        if (
+            ooklaFile
+            and ooklaFile.type == str(type_)
+            and ooklaFile.year == str(year)
+        ):
             ookla_quarter_filepath = os.path.join(type_year_cache_dir, ookla_filename)
             logger.debug(
                 f"Ookla data for aoi, {type_} {year} {ooklaFile.quarter} being loaded from {ookla_quarter_filepath}"

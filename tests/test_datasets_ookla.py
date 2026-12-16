@@ -208,6 +208,42 @@ def test_ookla_datamanager_load_type_year_data(mock_ookla_req, tmpdir, mocker):
     assert len(df) == 8
 
 
+def test_ookla_datamanager_load_type_year_data_skips_other_years_and_types(
+    mock_ookla_req, tmpdir, mocker
+):
+    other_files = {
+        OoklaFile("fixed", "2020", "1"): "2020-01-01_performance_fixed_tiles.parquet",
+        OoklaFile("mobile", "2019", "1"): "2019-01-01_performance_mobile_tiles.parquet",
+    }
+    mocker.patch(
+        "geowrangler.datasets.ookla.list_ookla_files",
+        return_value={**FIXED_2019_FILES, **other_files},
+    )
+    aoi = mocker.MagicMock()
+    aoi.total_bounds = np.array([1.0, 2.0, 3.0, 4.0])
+    mocker.patch(
+        "geowrangler.datasets.ookla.download_ookla_year_data",
+        return_value=str(tmpdir / "this-directory-does-not-exist/ookla/fixed/2019"),
+    )
+    aoi_quadkeys_df = pd.DataFrame(dict(quadkey=["11111", "22222", "44444"]))
+    mock_generator = mocker.MagicMock()
+    mock_generator.generate_grid = mocker.MagicMock(return_value=aoi_quadkeys_df)
+    mocker.patch("geowrangler.grids.BingTileGridGenerator", return_value=mock_generator)
+    # the 2019 fixed folder also holds a 2020 fixed file and a 2019 mobile file
+    mocker.patch(
+        "os.listdir",
+        return_value=list(FIXED_2019_FILES.values()) + list(other_files.values()),
+    )
+    ookla_df = pd.DataFrame(dict(quadkey=["11111", "22222", "333333"]))
+    read_parquet = mocker.patch("pandas.read_parquet", return_value=ookla_df)
+
+    odm = OoklaDataManager(str(tmpdir / "this-directory-does-not-exist"))
+    df = odm.load_type_year_data(aoi, "fixed", "2019")
+
+    assert read_parquet.call_count == 4
+    assert len(df) == 8  # 2 matching tiles in each of the 4 quarters
+
+
 def test_ookla_datamanager_load_type_year_data_return_geom(
     mock_ookla_req, tmpdir, mocker
 ):
