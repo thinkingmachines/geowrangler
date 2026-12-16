@@ -5,6 +5,7 @@ __all__ = ['urlretrieve', 'make_report_hook']
 
 # %% ../../notebooks/13_datasets_utils.ipynb #945f6b50-90e8-4f8e-872e-db7ed12dfcdf
 import contextlib
+import os
 from urllib.error import ContentTooShortError
 
 from fastcore.net import urlopen
@@ -17,36 +18,47 @@ from loguru import logger
 def urlretrieve(
     url, filename, headers=None, reporthook=None, timeout=None, chunksize=8192
 ):
-    "Same as `urllib.request.urlretrieve` but also works with `Request` objects"
-    with contextlib.closing(
-        urlopen(url, data=None, headers=headers, timeout=timeout)
-    ) as fp:
-        respheaders = fp.info()
-        logger.info(f"Retrieving {url} into {filename}")
-        with open(filename, "wb") as tfp:
-            size = -1
-            read = 0
-            blocknum = 0
-            if "Content-length" in respheaders:
-                size = int(respheaders["Content-Length"])
-                if size < chunksize:
-                    chunksize = size
-            if reporthook:
-                reporthook(blocknum, chunksize, size)
-            while True:
-                block = fp.read(chunksize)
-                if not block:
-                    break
-                read += len(block)
-                tfp.write(block)
-                blocknum += 1
+    """Same as `urllib.request.urlretrieve` but also works with `Request` objects.
+
+    Downloads into a temporary `<filename>.part` file and moves it to `filename` only
+    once the download is complete, so a failed or interrupted download never leaves
+    a truncated file at `filename` (callers skip downloading files that exist)."""
+    part_file = f"{os.fspath(filename)}.part"
+    try:
+        with contextlib.closing(
+            urlopen(url, data=None, headers=headers, timeout=timeout)
+        ) as fp:
+            respheaders = fp.info()
+            logger.info(f"Retrieving {url} into {filename}")
+            with open(part_file, "wb") as tfp:
+                size = -1
+                read = 0
+                blocknum = 0
+                if "Content-length" in respheaders:
+                    size = int(respheaders["Content-Length"])
+                    if size < chunksize:
+                        chunksize = size
                 if reporthook:
                     reporthook(blocknum, chunksize, size)
+                while True:
+                    block = fp.read(chunksize)
+                    if not block:
+                        break
+                    read += len(block)
+                    tfp.write(block)
+                    blocknum += 1
+                    if reporthook:
+                        reporthook(blocknum, chunksize, size)
 
-    if size >= 0 and read < size:
-        raise ContentTooShortError(
-            f"retrieval incomplete: got only {read} out of {size} bytes", respheaders
-        )
+        if size >= 0 and read < size:
+            raise ContentTooShortError(
+                f"retrieval incomplete: got only {read} out of {size} bytes", respheaders
+            )
+        os.replace(part_file, filename)
+    except BaseException:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(part_file)
+        raise
     return filename, respheaders, fp
 
 # %% ../../notebooks/13_datasets_utils.ipynb #03330b56-e85f-4ecd-847a-6ee65cdd3bf4
