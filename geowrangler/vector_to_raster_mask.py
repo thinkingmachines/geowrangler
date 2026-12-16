@@ -8,7 +8,6 @@ import json
 from typing import Any, Dict
 
 import geopandas as gpd
-import matplotlib.pyplot as plt
 import pandas as pd
 import rasterio as rio
 import rasterio.mask
@@ -109,6 +108,9 @@ def generate_mask(
         dst.write(grids, indexes=2)
 
     if plot:
+        import matplotlib.pyplot as plt
+        import rasterio.plot
+
         f, ax = plt.subplots(1, 3, figsize=(15, 15))
         gdf.plot(ax=ax[0])
         rio.plot.show(src, ax=ax[1], adjust=None)

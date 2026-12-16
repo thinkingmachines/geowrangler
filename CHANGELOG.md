@@ -1,4 +1,9 @@
 # Release Notes
+## Unreleased
+### Fixes
+ - `geowrangler.raster_to_dataframe` and `geowrangler.vector_to_raster_mask` import without `matplotlib`. Before, a plain `pip install geowrangler` could not import them. `matplotlib` is only needed for `generate_mask(..., plot=True)`
+ - `generate_mask(..., plot=True)` in both modules works outside the notebooks. Before, it failed with `AttributeError` because `rasterio.plot` was never imported
+
 ## 0.6.0
 0.5.2 was not published to PyPI, so this release also includes the 0.5.2 changes below.
 
