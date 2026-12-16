@@ -20,6 +20,7 @@ and `~/.cache/geowrangler`; they are left in place.
 import argparse
 import json
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -48,13 +49,20 @@ def skipped_notebooks():
             yield path
 
 
+def copy_path(path):
+    return path.with_name(path.stem + COPY_SUFFIX)
+
+
 def make_copy(path):
     nb = json.loads(path.read_text())
     src = SKIP_RE.sub("", frontmatter(nb), count=1)
     nb["cells"][0]["source"] = src.splitlines(keepends=True)
-    copy = path.with_name(path.stem + COPY_SUFFIX)
-    copy.write_text(json.dumps(nb, indent=1, ensure_ascii=False))
-    return copy
+    copy_path(path).write_text(json.dumps(nb, indent=1, ensure_ascii=False))
+
+
+def exit_on_signal(signum, frame):
+    "Turn SIGTERM/SIGHUP into SystemExit so the copies still get deleted."
+    sys.exit(128 + signum)
 
 
 def main():
@@ -63,6 +71,8 @@ def main():
     p.add_argument("--list", action="store_true", help="list the skipped notebooks and exit")
     p.add_argument("--n-workers", type=int, default=1,
                    help="notebooks run in parallel (default 1: several share the same OSM downloads)")
+    p.add_argument("--cell-timeout", type=int, default=5400,
+                   help="seconds before a cell times out, so a stalled download can't hang the run (0: no limit)")
     args = p.parse_args()
 
     nbs = list(skipped_notebooks())
@@ -76,10 +86,15 @@ def main():
         print("\n".join(nb.stem for nb in nbs) or "No notebooks have skip_exec: true")
         return
 
-    copies = [make_copy(nb) for nb in nbs]
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, exit_on_signal)
+    copies = [copy_path(nb) for nb in nbs]
     try:
+        for nb in nbs:
+            make_copy(nb)
         file_re = "^(" + "|".join(re.escape(c.name) for c in copies) + ")$"
-        cmd = ["nbdev-test", "--use-ipython", "--cell-timeout", "0", "--flags", "no_test slow",
+        cmd = ["nbdev-test", "--use-ipython", "--cell-timeout", str(args.cell_timeout),
+               "--cell-timing-min", "60", "--flags", "no_test slow",
                "--n-workers", str(args.n_workers), "--do-print", "--timing", "--file-re", file_re]
         print("Running:", " ".join(nb.stem for nb in nbs), flush=True)
         sys.exit(subprocess.run(cmd, cwd=NBS).returncode)

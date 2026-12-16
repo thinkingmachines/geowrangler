@@ -19,7 +19,7 @@ concurrency:
 jobs:
   notebooks:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 300
     steps:
       - name: Free disk space
         # The poverty mapping demo downloads ~1.2 GB of OSM data and unzips it to ~6 GB.
@@ -36,12 +36,14 @@ jobs:
       - name: Set GDAL environment variables
         run: echo "GDAL_VERSION=$(gdal-config --version)" >> $GITHUB_ENV
       - name: Install dependencies
+        id: install
         run: pip install -e ".[dev]"
       - name: Test notebooks (default suite)
         working-directory: notebooks
         run: nbdev-test --timing
       - name: Test notebooks skipped by default
-        if: ${{ !cancelled() }}
+        # Run even if the default suite failed, but not if setup did.
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python scripts/test_skipped_notebooks.py
       - name: Disk usage
         if: ${{ always() }}

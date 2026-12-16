@@ -180,3 +180,5 @@ _docs/
 
 # pypi
 .pypirc
+# Temporary copies made by scripts/test_skipped_notebooks.py
+notebooks/*.skipexec-copy.ipynb
