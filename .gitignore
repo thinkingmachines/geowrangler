@@ -180,3 +180,5 @@ _docs/
 
 # pypi
 .pypirc
+# GitHub token read by ship-gh
+/token

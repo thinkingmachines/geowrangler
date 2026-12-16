@@ -1,6 +1,6 @@
 # How to make a release
 
-Use Python 3.11 or newer and fastship 0.1.32 or newer for all release steps.
+Use Python 3.11 to 3.13 and fastship 0.1.32 or newer for all release steps.
 
 ## 1. Bump the version and update the release notes
 
@@ -18,13 +18,13 @@ Create a PR with the version bump and release notes, and merge it into `master` 
 
 ## 3. Tag the release
 
-Check out the merged `master` and run:
+Check out the merged `master`, make sure the working tree is clean (`ship-gh` commits and pushes any uncommitted changes), and run:
 
 ```
 ship-gh --no-changelog --no-editor
 ```
 
-It tags the commit as `X.Y.Z` (for example `0.6.0`, with no `v` prefix) and creates the entry on the [release page](https://github.com/thinkingmachines/geowrangler/releases), with the latest `CHANGELOG.md` section as its notes.
+It asks "Make release now? (y/n)"; answer `y` (or pass `--yes`). It then tags the commit as `X.Y.Z` (for example `0.6.0`, with no `v` prefix) and creates the entry on the [release page](https://github.com/thinkingmachines/geowrangler/releases), with the latest `CHANGELOG.md` section as its notes.
 - It needs a GitHub token with write access to the repository, read from `$FASTSHIP_TOKEN`, a `token` file in the repo root, or `$GITHUB_TOKEN`.
 - `--no-changelog` keeps the hand-written `CHANGELOG.md`.
 - Don't use `ship-release`: it pushes release and version-bump commits straight to `master`, which branch protection blocks.

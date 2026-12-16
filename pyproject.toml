@@ -35,7 +35,7 @@ Documentation = "https://geowrangler.thinkingmachin.es/"
 geowrangler = "geowrangler._modidx:d"
 
 [project.optional-dependencies]
-dev = ['fastship>=0.1.32', 'jupyterlab', 'matplotlib', 'nbdime', 'ipytest', 'branca', 'folium', 'mapclassify', 'pytest', 'pytest-mock', 'pytest-cov', 'pytest-xdist', 'black[jupyter]']
+dev = ['fastship>=0.1.32', 'uv', 'jupyterlab', 'matplotlib', 'nbdime', 'ipytest', 'branca', 'folium', 'mapclassify', 'pytest', 'pytest-mock', 'pytest-cov', 'pytest-xdist', 'black[jupyter]']
 
 [tool.setuptools.dynamic]
 version = {attr = "geowrangler.__version__"}

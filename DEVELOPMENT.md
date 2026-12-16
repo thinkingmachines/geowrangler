@@ -14,7 +14,7 @@ You can run geowrangler's jupyter notebooks to see how the different modules are
 * OS: Linux, MacOS, Windows Subsystem for Linux (WSL) on Windows
 
 * Requirements:
-   - python 3.14 or higher
+   - python 3.11 to 3.13 (fastship's compiled dependencies have no Python 3.14 wheels yet, so 3.14 needs a Rust toolchain)
    - uv, virtualenv, venv or conda for python environment virtualization
   
 #### Github Repo Fork
@@ -43,7 +43,7 @@ Remember to replace `<your-github-id>` in the github url below with your GitHub 
 ```
 git clone https://github.com/<your-github-id>/geowrangler.git
 cd geowrangler
-uv venv -p 3.14 --seed
+uv venv -p 3.13 --seed
 source .venv/bin/activate
 pip install -e ".[dev]"
 git config --local include.path ../.gitconfig
@@ -60,7 +60,7 @@ and  run `source .venv/bin/activate` to activate the geowrangler environment.
 Run the following commands to set-up a conda env and install geos.
 
 ```
-conda create -y -n geowrangler-env python=3.14 # replace geowrangler-env if you prefer a different env name
+conda create -y -n geowrangler-env python=3.13 # replace geowrangler-env if you prefer a different env name
 conda deactivate # important to ensure libs from other envs aren't used
 conda activate geowrangler-env
 ```

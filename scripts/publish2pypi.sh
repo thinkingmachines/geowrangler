@@ -40,6 +40,10 @@ restore() {
   ship-readme
 }
 
+if ! grep -q "^readme-nb = 'readme.ipynb'" pyproject.toml; then
+  echo "Expected readme-nb = 'readme.ipynb' in pyproject.toml; not publishing." >&2
+  exit 1
+fi
 set_readme_nb readme.ipynb index.ipynb
 trap restore EXIT
 ship-readme
