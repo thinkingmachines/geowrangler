@@ -2,9 +2,7 @@
 
 ## Before you start
 
-Run every release step from a development environment set up as described in [DEVELOPMENT.md](DEVELOPMENT.md), with **Python 3.11 or newer** and `pip install -e ".[dev]"`.
-
-The release tooling (nbdev 3.3.38 or newer, the version the docs deploy uses) reads its settings from the `[tool.nbdev]` section of `pyproject.toml` and requires Python 3.11+. On older Python versions, pip quietly installs an older nbdev instead (on Python 3.9 that's nbdev 2), which can't read those settings, so the nbdev commands below won't work correctly.
+Use Python 3.11 or newer for all release steps.
 
 ## Bumping the version
 
@@ -47,4 +45,4 @@ The `<REPOSITORY>` value is either `pypi` or `testpypi`.
 
 ## Submitting
 
-Create a PR with the version bump and release notes. The release's git tag is the bare version number, `X.Y.Z` (for example `0.6.0`), matching `__version__` in `geowrangler/__init__.py`. The GitHub release itself is titled `vX.Y.Z`. `X`, `Y`, and `Z` are the major, minor and patch version numbers respectively.
+Create a PR with the version bump and release notes. Tag the release as `X.Y.Z` (for example `0.6.0`, with no `v` prefix).
