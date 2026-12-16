@@ -1,8 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Builds the docs with fastship (`ship-docs --strict`) and deploys them with GitHub Actions.
-# Requires Settings > Pages > Source = "GitHub Actions". The custom domain is kept in the
-# Pages settings; notebooks/CNAME is also copied into the built site.
+# Builds the docs with `ship-docs` and deploys them; needs Settings > Pages > Source = "GitHub Actions".
 on:
   push:
     branches: [ "master" ]

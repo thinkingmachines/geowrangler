@@ -66,7 +66,3 @@ ship-export
   - There is no automatic way yet to update this so it's a manual update of a markdown cell. Since the link points to a notebook in master, testing the Colab button is done after merging. Follow the sample below and replace the notebook name with your contributed notebook name.
   - Sample for notebooks/14_datasets_nightlights.ipynb:
 [![](https://colab.research.google.com/assets/colab-badge.svg "Open in Colab button")](https://colab.research.google.com/github/thinkingmachines/geowrangler/blob/master/notebooks/14_datasets_nightlights.ipynb)
-
-## If the docs site loses its custom domain
-- The docs deploy with GitHub Actions, and the custom domain is kept in `Settings` -> `Pages` (`notebooks/CNAME` is also copied into the built site).
-- If `Settings` -> `Pages` ever shows a blank custom domain, set it back to geowrangler.thinkingmachin.es. If you don't have access to `Settings`, reach out to the maintainers.

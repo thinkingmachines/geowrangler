@@ -83,7 +83,7 @@ The code for the **geowrangler** python package resides in Jupyter notebooks loc
 
 Using [fastship](https://ship.fast.ai), we generate the python modules residing in the `geowrangler` folder from code cells in jupyter notebooks marked with an `#| export` comment. A `#| default_exp <module_name>` comment at the first code cell of each notebook directs `fastship` to put the code in a module named `<module_name>` in the `geowrangler` folder. 
 
-The `git config --local include.path ../.gitconfig` step above enables fastship's notebook merge driver (`ship-merge`), which keeps notebooks valid JSON when merging. To strip notebook metadata on save in Jupyter, see fastship's [Git-friendly Jupyter guide](https://ship.fast.ai/tutorials/git_friendly_jupyter.html#opt-in-jupyter-pre-save-cleaning) (this project sets `jupyter-hooks = true`). You can also run `ship-clean` before committing.
+The `git config` step above enables fastship's notebook merge driver; see the [Git-friendly Jupyter guide](https://ship.fast.ai/tutorials/git_friendly_jupyter.html) to also clean notebooks on save.
 
 See the [fastship CLI](https://ship.fast.ai/api/cli.html) documentation for more details on the commands to generate the package as well as the documentation.
 ### Running notebooks
