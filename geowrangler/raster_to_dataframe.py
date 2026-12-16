@@ -57,6 +57,16 @@ def generate_mask(
     """
     global GRID_ID
 
+    if plot:
+        try:
+            import matplotlib.pyplot as plt
+        except ImportError as e:
+            raise ImportError(
+                "generate_mask(plot=True) needs matplotlib. "
+                "Install it with `pip install matplotlib`."
+            ) from e
+        import rasterio.plot
+
     src = rio.open(tiff_file)
     raw = gpd.read_file(shape_file).dropna()
     gdf = _explode(raw)
@@ -109,9 +119,6 @@ def generate_mask(
         dst.write(grids, indexes=2)
 
     if plot:
-        import matplotlib.pyplot as plt
-        import rasterio.plot
-
         f, ax = plt.subplots(1, 3, figsize=(15, 15))
         gdf.plot(ax=ax[0])
         rio.plot.show(src, ax=ax[1], adjust=None)
