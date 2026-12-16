@@ -7,8 +7,14 @@ on:
   schedule:
     - cron: '0 2 * * 1' # Mondays 02:00 UTC
   workflow_dispatch:
+  # Also test changes to this workflow and its script (workflow_dispatch only
+  # works once the workflow is on the default branch).
+  pull_request:
+    paths:
+      - .github/workflows/notebooks-weekly.yaml
+      - scripts/test_skipped_notebooks.py
 concurrency:
-  group: notebooks-weekly
+  group: notebooks-weekly-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   notebooks:
