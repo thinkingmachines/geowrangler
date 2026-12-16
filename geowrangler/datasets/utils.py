@@ -6,6 +6,7 @@ __all__ = ['urlretrieve', 'make_report_hook']
 # %% ../../notebooks/13_datasets_utils.ipynb #945f6b50-90e8-4f8e-872e-db7ed12dfcdf
 import contextlib
 import os
+import uuid
 from urllib.error import ContentTooShortError
 
 from fastcore.net import urlopen
@@ -20,17 +21,19 @@ def urlretrieve(
 ):
     """Same as `urllib.request.urlretrieve` but also works with `Request` objects.
 
-    Downloads into a temporary `<filename>.part` file and moves it to `filename` only
-    once the download is complete, so a failed or interrupted download never leaves
-    a truncated file at `filename` (callers skip downloading files that exist)."""
-    part_file = f"{os.fspath(filename)}.part"
+    Downloads into a temporary `<filename>.<random>.part` file next to `filename` and
+    moves it into place only once the download is complete, so a failed or interrupted
+    download never leaves a truncated file at `filename` (callers skip downloading files
+    that exist). The random part keeps concurrent downloads of the same file apart."""
+    part_file = None
     try:
         with contextlib.closing(
             urlopen(url, data=None, headers=headers, timeout=timeout)
         ) as fp:
             respheaders = fp.info()
             logger.info(f"Retrieving {url} into {filename}")
-            with open(part_file, "wb") as tfp:
+            part_file = f"{os.fspath(filename)}.{uuid.uuid4().hex}.part"
+            with open(part_file, "xb") as tfp:
                 size = -1
                 read = 0
                 blocknum = 0
@@ -56,8 +59,9 @@ def urlretrieve(
             )
         os.replace(part_file, filename)
     except BaseException:
-        with contextlib.suppress(FileNotFoundError):
-            os.remove(part_file)
+        if part_file is not None:
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(part_file)
         raise
     return filename, respheaders, fp
 
