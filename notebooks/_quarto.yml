@@ -1,5 +1,8 @@
 project:
   type: website
+  # Copied into the built site so the GitHub Pages custom domain survives each deploy
+  resources:
+    - CNAME
 
 format:
   html:
