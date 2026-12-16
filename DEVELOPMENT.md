@@ -14,9 +14,8 @@ You can run geowrangler's jupyter notebooks to see how the different modules are
 * OS: Linux, MacOS, Windows Subsystem for Linux (WSL) on Windows
 
 * Requirements:
-   - python 3.14 or higher
+   - python 3.11 to 3.13 (fastship's compiled dependencies have no Python 3.14 wheels yet, so 3.14 needs a Rust toolchain)
    - uv, virtualenv, venv or conda for python environment virtualization
-   - [quarto](https://quarto.org) to preview the documentation site locally
   
 #### Github Repo Fork
 
@@ -31,8 +30,6 @@ repo for approval by geowrangler's maintainers.
 
 We recommend creating a virtual python environment via [uv](https://docs.astral.sh/uv/) or [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/index.html) for your development environment. Please see the relevant documentation for more details on installing these python environment managers. Afterward, continue with the geowrangler setup instructions below.
 
-To generate and preview the documentation site on your local machine, you will need to install [quarto](https://quarto.org). The following assumes that you have setup quarto on your system.
-
 
 **Set-up with uv**
 
@@ -46,10 +43,10 @@ Remember to replace `<your-github-id>` in the github url below with your GitHub 
 ```
 git clone https://github.com/<your-github-id>/geowrangler.git
 cd geowrangler
-uv venv -p 3.14 --seed
+uv venv -p 3.13 --seed
 source .venv/bin/activate
 pip install -e ".[dev]"
-nbdev-install-hooks
+git config --local include.path ../.gitconfig
 ```
 
 
@@ -63,7 +60,7 @@ and  run `source .venv/bin/activate` to activate the geowrangler environment.
 Run the following commands to set-up a conda env and install geos.
 
 ```
-conda create -y -n geowrangler-env python=3.14 # replace geowrangler-env if you prefer a different env name
+conda create -y -n geowrangler-env python=3.13 # replace geowrangler-env if you prefer a different env name
 conda deactivate # important to ensure libs from other envs aren't used
 conda activate geowrangler-env
 ```
@@ -73,7 +70,7 @@ Then run the following to install the python libs.
 cd geowrangler # cd into your geowrangler local directory
 conda install -c conda-forge gdal libgdal -y
 pip install -e ".[dev]"
-nbdev-install-hooks
+git config --local include.path ../.gitconfig
 ```
 
 You're all set! [Run the tests](#running-tests) to make sure everything was installed properly.
@@ -84,9 +81,11 @@ Whenever you open a new terminal, run `conda deactivate && conda activate geowra
 
 The code for the **geowrangler** python package resides in Jupyter notebooks located in the `notebooks` folder.
 
-Using [nbdev](https://nbdev.fast.ai), we generate the python modules residing in the `geowrangler` folder from code cells in jupyter notebooks marked with an `#| export` comment. A `#| default_exp <module_name>` comment at the first code cell of each notebook directs `nbdev` to put the code in a module named `<module_name>` in the `geowrangler` folder. 
+Using [fastship](https://ship.fast.ai), we generate the python modules residing in the `geowrangler` folder from code cells in jupyter notebooks marked with an `#| export` comment. A `#| default_exp <module_name>` comment at the first code cell of each notebook directs `fastship` to put the code in a module named `<module_name>` in the `geowrangler` folder. 
 
-See the [nbdev cli](https://nbdev.fast.ai/cli.html) documentation for more details on the commands to generate the package as well as the documentation.
+The `git config` step above enables fastship's notebook merge driver; see the [Git-friendly Jupyter guide](https://ship.fast.ai/tutorials/git_friendly_jupyter.html) to also clean notebooks on save.
+
+See the [fastship CLI](https://ship.fast.ai/api/cli.html) documentation for more details on the commands to generate the package as well as the documentation.
 ### Running notebooks
 
 Run the following to view the jupyter notebooks in the `notebooks` folder
@@ -99,19 +98,19 @@ jupyter lab
 
 To sync the notebook source code with the python modules, run the following.
 ```
-nbdev-export
+ship-export
 ```
 After syncing, you can run the tests to make sure everything is working as expected. See [Running tests](#running-tests) for more details.
 
 
 ### Generating and viewing the documentation site
 
-To generate and view the documentation site on your local machine, the quickest way is to setup [Quarto](https://quarto.org). The following assumes that you have setup quarto on your system.
+To generate and view the documentation site on your local machine, run the following.
 ```
-nbdev-preview --port 4371
+ship-preview --port 4371
 ```
 
-You can now view your documentation site at `http://localhost:4371/`.
+You can now view your documentation site at `http://localhost:4371/`. To build the site into `_docs/` without serving it, run `ship-docs --strict`.
 
 ### Running tests
 

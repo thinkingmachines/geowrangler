@@ -31,7 +31,7 @@ metadata:
     - geoboundaries
     - opensource
     - public
-    - nbdev
+    - fastship
     - pytest
 spec:
   type: library

@@ -3,7 +3,7 @@
 # %% auto #0
 __all__ = ['create_raster_zonal_stats', 'create_exactextract_zonal_stats']
 
-# %% ../notebooks/03_raster_zonal_stats.ipynb #13fedfed
+# %% #77406d0a
 from pathlib import Path
 from typing import Any, Dict, Union, List
 import warnings
@@ -19,7 +19,7 @@ from exactextract.raster import RasterioRasterSource
 
 from .vector_zonal_stats import _expand_aggs, _fillnas, _fix_agg
 
-# %% ../notebooks/03_raster_zonal_stats.ipynb #09807010
+# %% #8e8507e6
 def check_crs_alignment(
     aoi: Union[  # The area of interest geodataframe, or path to the vector file
         str, Path, gpd.GeoDataFrame
@@ -40,7 +40,7 @@ def check_crs_alignment(
     if raster_crs != aoi_crs:
         raise ValueError(f"The CRS of the AOI ({aoi_crs}) and the raster data ({raster_crs}) do not match!")
 
-# %% ../notebooks/03_raster_zonal_stats.ipynb #d7d62cb2
+# %% #58189441
 def create_raster_zonal_stats(
     aoi: Union[  # The area of interest geodataframe, or path to the vector file
         str, Path, gpd.GeoDataFrame
@@ -132,7 +132,7 @@ def create_raster_zonal_stats(
 
     return aoi
 
-# %% ../notebooks/03_raster_zonal_stats.ipynb #ad117690
+# %% #659395c5
 def _validate_aggs(aggregation, band_count):
     "Validate aggregations based on band count, dropping invalid entries"
     aggregation_validated = []
@@ -147,7 +147,7 @@ def _validate_aggs(aggregation, band_count):
 
     return aggregation_validated
 
-# %% ../notebooks/03_raster_zonal_stats.ipynb #afc74c76
+# %% #cf00b6aa
 def create_exactextract_zonal_stats(
     aoi: Union[  
             str, Path, gpd.GeoDataFrame

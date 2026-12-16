@@ -3,7 +3,7 @@
 # %% auto #0
 __all__ = ['voxel_traversal_2d', 'scanline_fill', 'voxel_traversal_scanline_fill', 'polygons_to_vertices', 'fast_polygon_fill']
 
-# %% ../../notebooks/15_polygon_fill.ipynb #52b870c5-564a-40c0-8286-fdfe52f4fdc2
+# %% #52b870c5-564a-40c0-8286-fdfe52f4fdc2
 from typing import Callable, List, Tuple, Set, Optional, Union
 
 import numpy as np
@@ -12,7 +12,7 @@ import geopandas as gpd
 import polars as pl
 import shapely
 
-# %% ../../notebooks/15_polygon_fill.ipynb #7cafc141-7211-420b-b92e-2e90122daeb4
+# %% #7cafc141-7211-420b-b92e-2e90122daeb4
 SUBPOLYGON_ID_COL =  "__subpolygon_id__"
 RING_ID_COL = "__ring_id__"
 PIXEL_DTYPE = pl.Int32
@@ -24,7 +24,7 @@ PixelBounds = Tuple[int, int, int, int]
 # This excludes pixels that only touch a polygon, and slivers from floating point noise e.g. after reprojection
 TOLERANCE = 1e-6
 
-# %% ../../notebooks/15_polygon_fill.ipynb #3f1c2a9e
+# %% #3f1c2a9e
 def _expand_ranges(
     lo: np.ndarray, # inclusive start of each range
     hi: np.ndarray, # inclusive end of each range. Ranges where hi < lo are empty
@@ -58,7 +58,7 @@ def _default_pixel_bounds(
         int(np.floor(np.nanmax(rows))),
     )
 
-# %% ../../notebooks/15_polygon_fill.ipynb #7a2af02e-68d5-4346-a13e-0000a4e78a7d
+# %% #7a2af02e-68d5-4346-a13e-0000a4e78a7d
 def _segment_pixels(
     x1: np.ndarray, y1: np.ndarray, x2: np.ndarray, y2: np.ndarray, # segment endpoints
     pixel_bounds: PixelBounds,
@@ -100,7 +100,7 @@ def _segment_pixels(
 
     return seg[sub], col[sub], row
 
-# %% ../../notebooks/15_polygon_fill.ipynb #a1d0f6b2
+# %% #a1d0f6b2
 def voxel_traversal_2d(
     start_vertex: Tuple[float, float],
     end_vertex: Tuple[float, float],
@@ -121,7 +121,7 @@ def voxel_traversal_2d(
     )
     return set(zip(xs.tolist(), ys.tolist()))
 
-# %% ../../notebooks/15_polygon_fill.ipynb #6140fc04
+# %% #6140fc04
 def _scanline_pixels(
     x1: np.ndarray, y1: np.ndarray, x2: np.ndarray, y2: np.ndarray, # edge endpoints
     group: np.ndarray, # polygon each edge belongs to. Even-odd fill is done per group
@@ -165,7 +165,7 @@ def _scanline_pixels(
 
     return span_group[span], col, span_row[span]
 
-# %% ../../notebooks/15_polygon_fill.ipynb #29616c05-3a87-4952-a4f6-eb97c958599b
+# %% #29616c05-3a87-4952-a4f6-eb97c958599b
 def scanline_fill(
     vertices: List[Tuple[float,float]], # list of polygon vertices in order (either clockwise or counterclockwise)
 ) -> Set[Tuple[int,int]]:
@@ -184,7 +184,7 @@ def scanline_fill(
     )
     return set(zip(xs.tolist(), ys.tolist()))
 
-# %% ../../notebooks/15_polygon_fill.ipynb #5b7e0c3d
+# %% #5b7e0c3d
 def _next_vertex_idx(ring_idx: np.ndarray) -> np.ndarray:
     """Returns the index of the next vertex in each vertex's ring. The last vertex of a ring wraps around to the first"""
     if len(ring_idx) == 0:
@@ -222,7 +222,7 @@ def _polygon_pixels(
         np.concatenate([boundary_y, interior_y]),
     )
 
-# %% ../../notebooks/15_polygon_fill.ipynb #bc62c0f2-cd69-49c8-93f0-902d42f54eaa
+# %% #bc62c0f2-cd69-49c8-93f0-902d42f54eaa
 def voxel_traversal_scanline_fill(
     vertices_df: Union[pd.DataFrame,pl.DataFrame], # dataframe with x_col and y_col for the polygon vertices
     x_col: str = "x",
@@ -251,7 +251,7 @@ def voxel_traversal_scanline_fill(
     _, xs, ys = _polygon_pixels(x, y, ring_idx, polygon_idx=np.zeros(len(x), dtype=np.int64), tolerance=tolerance)
     return set(zip(xs.tolist(), ys.tolist()))
 
-# %% ../../notebooks/15_polygon_fill.ipynb #a7e3cc8e-c70b-4b87-9821-f92f8fe8e504
+# %% #a7e3cc8e-c70b-4b87-9821-f92f8fe8e504
 def polygons_to_vertices(
     polys_gdf: gpd.GeoDataFrame,
     unique_id_col: Optional[str] = None # the ids under this column will be preserved in the output tiles
@@ -298,7 +298,7 @@ def polygons_to_vertices(
 
     return vertices_df
 
-# %% ../../notebooks/15_polygon_fill.ipynb #ee85336e-01b7-4cd1-bb1a-daafa50afbbf
+# %% #ee85336e-01b7-4cd1-bb1a-daafa50afbbf
 def fast_polygon_fill(
     vertices_df: pl.DataFrame, # vertices of all polygons in the AOI in fractional pixel coordinates, in ring order (see `polygons_to_vertices`)
     unique_id_col: Optional[str] = None, # the ids under this column will be preserved in the output tiles
