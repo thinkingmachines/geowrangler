@@ -12,10 +12,18 @@ from geowrangler.datasets.utils import urlretrieve
 class FakeResponse:
     """Stands in for the response `urlopen` returns."""
 
-    def __init__(self, body, content_length=None, fail_after=None, on_read=None):
+    def __init__(
+        self,
+        body,
+        content_length=None,
+        fail_after=None,
+        on_read=None,
+        error=ConnectionResetError("connection reset by peer"),
+    ):
         self.body = body
         self.pos = 0
-        self.fail_after = fail_after  # raise once this many bytes have been read
+        self.fail_after = fail_after  # raise `error` once this many bytes have been read
+        self.error = error
         self.on_read = on_read  # called once, before the first read
         self.headers = Message()
         if content_length is not None:
@@ -29,7 +37,7 @@ class FakeResponse:
             on_read, self.on_read = self.on_read, None
             on_read()
         if self.fail_after is not None and self.pos >= self.fail_after:
-            raise ConnectionResetError("connection reset by peer")
+            raise self.error
         block = self.body[self.pos : self.pos + n]
         self.pos += len(block)
         return block
@@ -88,6 +96,20 @@ def test_urlretrieve_interrupted_download_leaves_no_file(fake_urlopen, tmp_path)
     assert list(tmp_path.iterdir()) == []
 
 
+def test_urlretrieve_ctrl_c_leaves_no_file(fake_urlopen, tmp_path):
+    fake_urlopen(
+        FakeResponse(
+            b"x" * 100, content_length=100, fail_after=40, error=KeyboardInterrupt()
+        )
+    )
+    dest = tmp_path / "data.parquet"
+
+    with pytest.raises(KeyboardInterrupt):
+        urlretrieve("https://example.com/data.parquet", dest, chunksize=8)
+
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_urlretrieve_failed_overwrite_keeps_existing_file(fake_urlopen, tmp_path):
     dest = tmp_path / "data.parquet"
     dest.write_bytes(b"previous complete download")
@@ -138,7 +160,8 @@ def test_urlretrieve_leaves_other_part_files_alone(fake_urlopen, tmp_path):
 def test_urlretrieve_concurrent_downloads_of_same_file(fake_urlopen, tmp_path):
     dest = tmp_path / "data.parquet"
     url = "https://example.com/data.parquet"
-    second = FakeResponse(b"b" * 100, content_length=100)
+    # longer than the first, so a shared file would end up with a mix of both
+    second = FakeResponse(b"b" * 150, content_length=150)
     # a second download of the same file starts and finishes while the first is
     # still reading
     first = FakeResponse(

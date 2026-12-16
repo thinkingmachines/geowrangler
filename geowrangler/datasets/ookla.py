@@ -191,10 +191,12 @@ def download_ookla_year_data(
     type_year_cache_dir = os.path.join(ookla_cache_dir, type_, str(year))
 
     # Check if the cached data is valid. Otherwise, we have to re-download.
-    # For Ookla, we need to check if we've downloaded all expected files for that year.
-    cached_data_available = (
-        os.path.exists(type_year_cache_dir)
-        and len(os.listdir(type_year_cache_dir)) == num_expected_ookla_files
+    # For Ookla, we need to check that every expected file for that year is there.
+    # Check by name rather than counting files, so leftovers from an interrupted
+    # download (e.g. a temporary .part file) are not mistaken for a complete quarter.
+    cached_data_available = os.path.exists(type_year_cache_dir) and all(
+        os.path.exists(os.path.join(type_year_cache_dir, fname))
+        for fname in expected_ookla_files.values()
     )
 
     logger.info(

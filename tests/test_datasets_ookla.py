@@ -116,6 +116,52 @@ def test_download_ookla_year_data(mock_ookla_req, mocker, tmpdir):
     assert filepath == str(tmpdir / "this-directory-does-not-exist/ookla/fixed/2019")
 
 
+FIXED_2019_FILES = {
+    OoklaFile("fixed", "2019", "1"): "2019-01-01_performance_fixed_tiles.parquet",
+    OoklaFile("fixed", "2019", "2"): "2019-04-01_performance_fixed_tiles.parquet",
+    OoklaFile("fixed", "2019", "3"): "2019-07-01_performance_fixed_tiles.parquet",
+    OoklaFile("fixed", "2019", "4"): "2019-10-01_performance_fixed_tiles.parquet",
+}
+
+
+def test_download_ookla_year_data_redownloads_after_interrupted_download(
+    mocker, tmp_path
+):
+    # Q1-Q3 finished, Q4 was cut off and left a temporary .part file behind
+    year_dir = tmp_path / "ookla" / "fixed" / "2019"
+    year_dir.mkdir(parents=True)
+    for fname in list(FIXED_2019_FILES.values())[:3]:
+        (year_dir / fname).write_bytes(b"")
+    (year_dir / "2019-10-01_performance_fixed_tiles.parquet.0123abcd.part").write_bytes(
+        b""
+    )
+    mocker.patch(
+        "geowrangler.datasets.ookla.list_ookla_files", return_value=FIXED_2019_FILES
+    )
+    download = mocker.patch("geowrangler.datasets.ookla.download_ookla_parallel")
+
+    download_ookla_year_data("fixed", "2019", str(tmp_path), use_cache=True)
+
+    download.assert_called_once()
+    assert list(year_dir.iterdir()) == []  # the incomplete cache was cleared first
+
+
+def test_download_ookla_year_data_uses_complete_cache(mocker, tmp_path):
+    year_dir = tmp_path / "ookla" / "fixed" / "2019"
+    year_dir.mkdir(parents=True)
+    for fname in FIXED_2019_FILES.values():
+        (year_dir / fname).write_bytes(b"")
+    (year_dir / ".DS_Store").write_bytes(b"")  # unrelated files don't matter
+    mocker.patch(
+        "geowrangler.datasets.ookla.list_ookla_files", return_value=FIXED_2019_FILES
+    )
+    download = mocker.patch("geowrangler.datasets.ookla.download_ookla_parallel")
+
+    download_ookla_year_data("fixed", "2019", str(tmp_path), use_cache=True)
+
+    download.assert_not_called()
+
+
 def test_compute_data_key():
     data_key = compute_datakey(np.array([1.0, 2.0, 3.0, 4.0]), "fixed", "2019", False)
     assert data_key == "401c36c37ff0b73736d6c673afad2325"
