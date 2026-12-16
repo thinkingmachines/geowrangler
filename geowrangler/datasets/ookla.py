@@ -48,6 +48,10 @@ def list_ookla_files() -> dict:
     # but that would only happen after ~125 years
     for child in root.findall("{http://s3.amazonaws.com/doc/2006-03-01/}Contents"):
         key = child.find("{http://s3.amazonaws.com/doc/2006-03-01/}Key").text
+        # Skip anything that is not a parquet file, e.g. zero-byte "folder" keys
+        # such as parquet/performance/type=fixed/year=2026/quarter=2/
+        if not key.endswith(".parquet"):
+            continue
         path_key = Path(key)
         type_ = path_key.parts[2].rsplit("=")[-1]
         year = path_key.parts[3].rsplit("=")[-1]

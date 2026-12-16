@@ -33,7 +33,7 @@ def mock_ookla_req(monkeypatch):
 <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
 <Name>ookla-open-data</Name>
 <Prefix>parquet</Prefix>
-<KeyCount>28</KeyCount>
+<KeyCount>2</KeyCount>
 <MaxKeys>1000</MaxKeys>
 <IsTruncated>false</IsTruncated>
 <Contents>
@@ -42,6 +42,13 @@ def mock_ookla_req(monkeypatch):
 <ETag>&quot;35a51f641831316ceffb0402f0e54550-50&quot;</ETag>
 <Size>414572196</Size>
 <StorageClass>INTELLIGENT_TIERING</StorageClass>
+</Contents>
+<Contents>
+<Key>parquet/performance/type=fixed/year=2026/quarter=2/</Key>
+<LastModified>2026-07-01T00:00:00.000Z</LastModified>
+<ETag>&quot;d41d8cd98f00b204e9800998ecf8427e&quot;</ETag>
+<Size>0</Size>
+<StorageClass>STANDARD</StorageClass>
 </Contents>
 </ListBucketResult>
             """
@@ -54,6 +61,7 @@ def mock_ookla_req(monkeypatch):
 
 
 def test_list_ookla_file(mock_ookla_req):
+    # the mocked listing also has a zero-byte "folder" key, which must be skipped
     files = list_ookla_files()
     assert len(files.keys()) == 1
     assert OoklaFile("fixed", "2019", "1") in files
