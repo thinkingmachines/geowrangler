@@ -1,0 +1,50 @@
+name: Weekly notebook tests
+# Runs every notebook against its live data sources, including the ones that
+# `nbdev-test` skips by default (`skip_exec: true`) because they download large
+# or flaky external data (Geofabrik, HDX, Ookla). Downloads are not
+# cached on purpose: catching breakage in those sources is the point.
+on:
+  schedule:
+    - cron: '0 2 * * 1' # Mondays 02:00 UTC
+  workflow_dispatch:
+  # Also test changes to this workflow and its script (workflow_dispatch only
+  # works once the workflow is on the default branch).
+  pull_request:
+    paths:
+      - .github/workflows/notebooks-weekly.yaml
+      - scripts/test_skipped_notebooks.py
+concurrency:
+  group: notebooks-weekly-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  notebooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        # The poverty mapping demo downloads ~1.2 GB of OSM data and unzips it to ~6 GB.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: 3.14
+      - name: Install GDAL
+        run: sudo apt-get update && sudo apt-get install -y gdal-bin libgdal-dev
+      - name: Set GDAL environment variables
+        run: echo "GDAL_VERSION=$(gdal-config --version)" >> $GITHUB_ENV
+      - name: Install dependencies
+        id: install
+        run: pip install -e ".[dev]"
+      - name: Test notebooks (default suite)
+        working-directory: notebooks
+        run: nbdev-test --timing
+      - name: Test notebooks skipped by default
+        # Run even if the default suite failed, but not if setup did.
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python scripts/test_skipped_notebooks.py
+      - name: Disk usage
+        if: ${{ always() }}
+        run: df -h /
