@@ -1,7 +1,7 @@
 name: Weekly notebook tests
 # Runs every notebook against its live data sources, including the ones that
 # `nbdev-test` skips by default (`skip_exec: true`) because they download large
-# or flaky external data (Geofabrik, HDX, Ookla, WorldPop). Downloads are not
+# or flaky external data (Geofabrik, HDX, Ookla). Downloads are not
 # cached on purpose: catching breakage in those sources is the point.
 on:
   schedule:

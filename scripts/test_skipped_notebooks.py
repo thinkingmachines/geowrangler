@@ -2,7 +2,7 @@
 """Run the notebooks that `nbdev-test` skips by default.
 
 Notebooks with `skip_exec: true` in their frontmatter download large or flaky
-external data (Geofabrik, HDX, Ookla, WorldPop), so `nbdev-test` never runs them,
+external data (Geofabrik, HDX, Ookla), so `nbdev-test` never runs them,
 and its `--flags` option can't override that. This script copies each one next
 to the original with the `skip_exec` line removed, runs `nbdev-test` on the
 copies with the `no_test` and `slow` cells enabled, then deletes the copies.
@@ -19,6 +19,7 @@ and `~/.cache/geowrangler`; they are left in place.
 
 import argparse
 import json
+import os
 import re
 import signal
 import subprocess
@@ -65,6 +66,19 @@ def exit_on_signal(signum, frame):
     sys.exit(128 + signum)
 
 
+def stop_group(proc):
+    "Stop `proc` and the processes it started (SIGTERM, then SIGKILL after 10 s)."
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(proc.pid, sig)
+            proc.wait(timeout=10)
+            return
+        except ProcessLookupError:
+            return
+        except subprocess.TimeoutExpired:
+            pass
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("names", nargs="*", help="notebook names (without .ipynb) to run; default: all skipped ones")
@@ -97,7 +111,14 @@ def main():
                "--cell-timing-min", "60", "--flags", "no_test slow",
                "--n-workers", str(args.n_workers), "--do-print", "--timing", "--file-re", file_re]
         print("Running:", " ".join(nb.stem for nb in nbs), flush=True)
-        sys.exit(subprocess.run(cmd, cwd=NBS).returncode)
+        # Own process group, so the nbdev worker running a notebook can be
+        # stopped along with nbdev-test if this script is interrupted.
+        proc = subprocess.Popen(cmd, cwd=NBS, start_new_session=True)
+        try:
+            sys.exit(proc.wait())
+        finally:
+            if proc.poll() is None:
+                stop_group(proc)
     finally:
         for c in copies:
             c.unlink(missing_ok=True)
