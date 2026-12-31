@@ -232,8 +232,16 @@ def lookup_ookla_file(filename):
 
 # %% ../../notebooks/05_datasets_ookla.ipynb #6154b68d-331f-4bd5-a144-7219980433f8
 def compute_datakey(aoi_bounds, type_, year, return_geometry):
+    # Bounds alone cannot identify the tiles intersecting an AOI.
+    if isinstance(aoi_bounds, gpd.GeoDataFrame):
+        aoi_key = json.dumps(
+            [str(aoi_bounds.crs), aoi_bounds.geometry.to_wkb(hex=True).tolist()]
+        )
+    else:
+        # Preserve keys for callers passing a bounds array.
+        aoi_key = np.array2string(aoi_bounds, precision=6)
     data_tuple = (
-        np.array2string(aoi_bounds, precision=6),
+        aoi_key,
         str(type_),
         str(year),
         str(return_geometry),
@@ -312,7 +320,7 @@ def load_type_year_data(
     "Load Ookla data across all quarters for a specified aoi, type (fixed, mobile) and year"
 
     # Generate hash from aoi, type_, and year, which will act as a hash key for the cache
-    data_key = compute_datakey(aoi.total_bounds, type_, year, return_geometry)
+    data_key = compute_datakey(aoi, type_, year, return_geometry)
 
     # Get cached data from filesystem if saved
     extension = "geojson" if return_geometry else "csv"
@@ -423,7 +431,7 @@ def aggregate_ookla_features(
 ):
     """Generates yearly aggregate features for the AOI based on Ookla data for a given type (fixed, mobile) and year."""
 
-    data_key = compute_datakey(aoi.total_bounds, type_, year, return_geometry)
+    data_key = compute_datakey(aoi, type_, year, return_geometry)
     logger.debug(f"Contents of aggregated ache: {list(self.aggregated_cache.keys())}")
     if data_key in self.aggregated_cache:
         logger.debug(
