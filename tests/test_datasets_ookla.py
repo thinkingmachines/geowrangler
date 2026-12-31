@@ -1,10 +1,12 @@
 import os
 from pathlib import Path
 
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 import pytest
 import requests
+from shapely.geometry import box
 
 from geowrangler.datasets import ookla
 from geowrangler.datasets.ookla import (
@@ -123,8 +125,7 @@ def test_ookla_datamanager_load_type_year_data(mock_ookla_req, tmpdir, mocker):
     mocker.patch(
         "geowrangler.datasets.ookla.list_ookla_files", return_value=fixed_2019_files
     )
-    aoi = mocker.MagicMock()
-    aoi.total_bounds = np.array([1.0, 2.0, 3.0, 4.0])
+    aoi = gpd.GeoDataFrame(geometry=[box(1, 2, 3, 4)], crs=4326)
     mocker.patch(
         "geowrangler.datasets.ookla.download_ookla_year_data",
         return_value=str(tmpdir / "this-directory-does-not-exist/ookla/fixed/2019"),
@@ -167,8 +168,7 @@ def test_ookla_datamanager_load_type_year_data_return_geom(
         "geowrangler.datasets.ookla.list_ookla_files", return_value=fixed_2019_files
     )
 
-    aoi = mocker.MagicMock()
-    aoi.total_bounds = np.array([1.0, 2.0, 3.0, 4.0])
+    aoi = gpd.GeoDataFrame(geometry=[box(1, 2, 3, 4)], crs=4326)
     mocker.patch(
         "geowrangler.datasets.ookla.download_ookla_year_data",
         return_value=str(tmpdir / "this-directory-does-not-exist/ookla/fixed/2019"),
@@ -204,9 +204,8 @@ def test_ookla_datamanager_load_type_year_data_return_geom(
 
 
 def test_ookla_datamanager_load_type_year_data_cached_data_file(tmpdir, mocker):
-    aoi = mocker.MagicMock()
-    aoi.total_bounds = np.array([1.0, 2.0, 3.0, 4.0])
-    mock_data_key = "401c36c37ff0b73736d6c673afad2325"  ##gitleaks:allow
+    aoi = gpd.GeoDataFrame(geometry=[box(1, 2, 3, 4)], crs=4326)
+    mock_data_key = compute_datakey(aoi, "fixed", "2019", False)
     mock_cache_dir = str(tmpdir / "this-directory-does-not-exist")
     extension = "csv"
     mock_pd_file = (
@@ -224,9 +223,8 @@ def test_ookla_datamanager_load_type_year_data_cached_data_file(tmpdir, mocker):
 def test_ookla_datamanager_load_type_year_data_cached_data_file_return_geom(
     tmpdir, mocker
 ):
-    aoi = mocker.MagicMock()
-    aoi.total_bounds = np.array([1.0, 2.0, 3.0, 4.0])
-    mock_data_key = "027a5ed231f122bb78715183809ecf89"  ##gitleaks:allow
+    aoi = gpd.GeoDataFrame(geometry=[box(1, 2, 3, 4)], crs=4326)
+    mock_data_key = compute_datakey(aoi, "fixed", "2019", True)
     mock_cache_dir = str(tmpdir / "this-directory-does-not-exist")
     extension = "geojson"
     mock_pd_file = (
@@ -360,8 +358,7 @@ def test_aggregate_ookla_features(mock_ookla_req, mock_ookla_data, mocker, tmpdi
     mocker.patch(
         "geowrangler.datasets.ookla.list_ookla_files", return_value=fixed_2019_files
     )
-    aoi = mocker.MagicMock()
-    aoi.total_bounds = np.array([1.0, 2.0, 3.0, 4.0])
+    aoi = gpd.GeoDataFrame(geometry=[box(1, 2, 3, 4)], crs=4326)
     aoi_quadkeys_df = pd.DataFrame(dict(quadkey=["11111", "22222", "44444"]))
     mock_generator = mocker.MagicMock()
     mock_generator.generate_grid = mocker.MagicMock(return_value=aoi_quadkeys_df)
